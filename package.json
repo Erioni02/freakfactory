@@ -1,0 +1,23 @@
+{
+  "name": "freak-factory",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5287 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4287 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "package": "npm run build && node scripts/zip.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/luckiest-guy": "^5.3.1",
+    "phaser": "^3.90.0",
+    "puppeteer-core": "^22.15.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

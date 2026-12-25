@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Vite build output (Vercel regenerates this on deploy)
+dist/
+
+# CrazyGames package output
+freakfactory-crazygames.zip
+freakfactory-crazygames/
+
+# Local dev / QA artifacts
+.freebuff/
+.screenshots/
+audit/
+preview/
+*.log
+dev-server.log
+dev-server.err
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code session data
+.claude/
+
+# IDE
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.csproj
