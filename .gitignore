@@ -8,6 +8,9 @@ dist/
 freakfactory-crazygames.zip
 freakfactory-crazygames/
 
+# Gamealia build output (upload the dist/ folder to Gamealia directly)
+gamealia/dist/
+
 # Local dev / QA artifacts
 .freebuff/
 .screenshots/
