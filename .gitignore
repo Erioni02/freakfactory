@@ -11,6 +11,9 @@ freakfactory-crazygames/
 # Gamealia build output (upload the dist/ folder to Gamealia directly)
 gamealia/dist/
 
+# Playgama build output (upload the dist/ folder to Playgama directly)
+playgama/dist/
+
 # Local dev / QA artifacts
 .freebuff/
 .screenshots/

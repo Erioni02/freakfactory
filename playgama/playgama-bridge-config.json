@@ -1,0 +1,31 @@
+{
+  "platforms": {
+    "playgama": {}
+  },
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": {
+      "placements": [
+        { "id": "game_over" },
+        { "id": "return_to_menu" }
+      ]
+    },
+    "rewarded": {
+      "placements": [
+        { "id": "double_cash" },
+        { "id": "collect_x2_offline" }
+      ]
+    }
+  },
+  "payments": [],
+  "leaderboards": [],
+  "achievements": [],
+  "social": {
+    "shares": [
+      { "id": "score", "text": "I built a freak factory — can you beat my income?" }
+    ],
+    "invites": [
+      { "id": "friends", "text": "Build freaks with me!" }
+    ]
+  }
+}
