@@ -7,7 +7,7 @@
  * same code works locally and on every platform.
  *
  * Required Playgama steps implemented here:
- *  - Bridge is initialized before the game loads (see main.ts startup order)
+ *  - Bridge is loaded and initialized before the game loads (see main.ts)
  *  - UI language is read from platform.language after init resolves
  *  - Save/load uses bridge.storage (never localStorage)
  *  - Audio is muted at startup when platform.isAudioEnabled is false, and the
@@ -19,7 +19,50 @@
 
 type AnySdk = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-declare const bridge: AnySdk;
+/** The Bridge SDK URL. The SDK script is also loaded in index.html as the first
+   <script> in <head>; this fallback loader ensures it is present even when the
+   page is opened without the index.html script tag (e.g. local testing). */
+const BRIDGE_URL = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js';
+
+function loadBridgeScript(timeoutMs = 10000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const w = window as AnySdk;
+    if (w.bridge) {
+      resolve(true);
+      return;
+    }
+    // Avoid adding a duplicate script if one is already in flight.
+    const existing = document.querySelector('script[src*="playgama-bridge.js"]');
+    if (existing) {
+      const t = setTimeout(() => resolve(false), timeoutMs);
+      const onReady = () => {
+        clearTimeout(t);
+        if (w.bridge) resolve(true);
+        else resolve(false);
+      };
+      existing.addEventListener('load', onReady);
+      existing.addEventListener('error', () => { clearTimeout(t); resolve(false); });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = BRIDGE_URL;
+    s.async = false;
+    const t = setTimeout(() => resolve(false), timeoutMs);
+    s.onload = () => {
+      clearTimeout(t);
+      resolve(!!w.bridge);
+    };
+    s.onerror = () => {
+      clearTimeout(t);
+      resolve(false);
+    };
+    document.head.appendChild(s);
+  });
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | 'timeout'> {
+  return Promise.race([p, new Promise<'timeout'>((r) => window.setTimeout(() => r('timeout'), ms))]);
+}
 
 class PlatformImpl {
   private sdk: AnySdk = null;
@@ -34,28 +77,42 @@ class PlatformImpl {
   private mutedByAudio = false;
   private muteListeners: ((m: boolean) => void)[] = [];
   private adListeners: ((running: boolean) => void)[] = [];
+  /** True once init() has run (successfully or not). */
+  private settled = false;
 
   async init(): Promise<void> {
+    if (this.settled) return;
+    this.settled = true;
     try {
-      const b = (window as AnySdk).bridge;
-      if (!b) {
-        // No Bridge on this page (e.g. local dev without the SDK script).
-        // Run standalone with safe defaults.
+      // Make sure the Bridge SDK script is present before touching window.bridge.
+      const loaded = await loadBridgeScript();
+      if (!loaded) {
+        console.warn('[FreakFactory] Playgama Bridge SDK did not load; running standalone');
         this.sdkMuted = false;
         this.locale = 'en';
         return;
       }
+
+      const b = (window as AnySdk).bridge;
+      if (!b) {
+        console.warn('[FreakFactory] window.bridge not available; running standalone');
+        this.sdkMuted = false;
+        this.locale = 'en';
+        return;
+      }
+
       this.sdk = b;
       this.env = 'playgama';
 
-      // 1. Initialize Bridge before anything else.
-      await b.initialize();
+      // 1. Initialize Bridge before anything else (required step).
+      await withTimeout(b.initialize(), 8000);
 
       // 2. Read the portal language once after init resolves (required step).
       try {
         const lang = b.platform?.language;
         this.locale = lang ? String(lang).split(/[-_]/)[0].toLowerCase() : 'en';
         if (!/^[a-z]{2}$/.test(this.locale ?? '')) this.locale = 'en';
+        console.info('[FreakFactory] Playgama language:', this.locale);
       } catch {
         this.locale = 'en';
       }
@@ -91,7 +148,8 @@ class PlatformImpl {
       } catch {
         /* ignore */
       }
-    } catch {
+    } catch (err) {
+      console.warn('[FreakFactory] Playgama Bridge init failed:', err);
       this.sdk = null;
       this.locale = 'en';
       this.sdkMuted = false;
@@ -220,9 +278,6 @@ class PlatformImpl {
 
   /** Save/load through Bridge storage only — never localStorage (required step). */
   dataGet(key: string): string | null {
-    /* synchronous read is not available in Bridge storage; use dataLoad() instead.
-       Kept as a synchronous stub returning null so callers don't throw. The real
-       async load happens in save.ts via loadSaveAsync(). */
     return null;
   }
   /** Async: read one key from Bridge storage. */
